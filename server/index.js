@@ -12,10 +12,7 @@ if (!globalThis.crypto) globalThis.crypto = crypto.webcrypto;   // Node 18: the 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +(process.env.PORT || 3000);
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');   // e.g. https://mahjong.example.com — makes link previews absolute
-// Video calls go browser to browser. STUN lets two browsers find each other; some networks also need a TURN relay,
-// which you can supply as JSON, e.g. ICE_SERVERS='[{"urls":"turn:turn.example.com","username":"u","credential":"p"}]'
-let ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
-try { if (process.env.ICE_SERVERS) ICE = JSON.parse(process.env.ICE_SERVERS); } catch { console.error('ICE_SERVERS is not valid JSON; using the default'); }
+import { iceServers, relayKind } from './ice.js';
 const MAX_ROOMS = +(process.env.MAX_ROOMS || 500), MAX_SOCKETS = +(process.env.MAX_SOCKETS || 2500);
 const MOUNTS = [
   ['/vendor/three/', path.join(ROOT, 'node_modules/three/')],
@@ -41,7 +38,7 @@ function serve(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }).end(); return; }
   let url;
   try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
-  if (url === '/healthz') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: process.uptime() | 0 })); return; }
+  if (url === '/healthz') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: process.uptime() | 0, relay: relayKind })); return; }
   if (url === '/' || /^\/r\/[A-Za-z]{4}$/.test(url)) url = '/index.html';
   for (const [prefix, dir] of MOUNTS) {
     if (!url.startsWith(prefix)) continue;
@@ -71,6 +68,10 @@ function serve(req, res) {
 
 const server = http.createServer(serve);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+function sendIce(ws) {
+  ws.iceAt = Date.now();
+  iceServers(ws.client ? ws.client.id : 'guest').then((ice) => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ice', ice })); }, () => {});
+}
 const fail = (ws, msg) => ws.send(JSON.stringify({ t: 'error', msg, fatal: true }));
 
 wss.on('connection', (ws) => {
@@ -82,6 +83,7 @@ wss.on('connection', (ws) => {
     let m; try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+    if (m.t === 'ice') { if (Date.now() - (ws.iceAt || 0) > 60e3) sendIce(ws); return; }      // a long call asks for fresh relay passwords
     if (m.t === 'join') {
       const token = typeof m.token === 'string' && /^[a-f0-9]{24,64}$/.test(m.token) ? m.token : crypto.randomBytes(16).toString('hex');
       const name = cleanName(m.name) || 'Guest';
@@ -99,8 +101,9 @@ wss.on('connection', (ws) => {
       if (ws.room && (ws.room !== room || (ws.client && ws.client.token !== token))) { ws.room.leave(ws); if (ws.room.tutorial) ws.room.destroy(); ws.room = ws.client = null; }
       if (!room.hasRoomFor(token)) return fail(ws, room.removed.has(token) ? 'The host removed you from that table.' : 'That table is full.');
       ws.room = room;
-      ws.send(JSON.stringify({ t: 'joined', token, room: code, tutorial: !!m.tutorial, ice: ICE }));
+      ws.send(JSON.stringify({ t: 'joined', token, room: code, tutorial: !!m.tutorial }));
       ws.client = room.join(ws, token, name);
+      if (!m.tutorial) sendIce(ws);
       return;
     }
     if (ws.room && ws.client) ws.room.handle(ws.client, m);
@@ -123,5 +126,5 @@ setInterval(() => {
 // One table's bug should not end everyone's evening.
 process.on('uncaughtException', (e) => console.error('uncaught', e));
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
-server.listen(PORT, () => console.log(`Mahjong Night listening on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Mahjong Night listening on http://localhost:${PORT} (video relay: ${relayKind})`));
 process.on('SIGTERM', () => { server.close(); process.exit(0); });

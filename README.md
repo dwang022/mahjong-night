@@ -50,7 +50,9 @@ Keep it at one machine — tables live in that machine's memory.
 | Variable | What it does |
 | --- | --- |
 | `PUBLIC_URL` | The address people will use, e.g. `https://mahjong.example.com`. Gives invite links a picture when pasted into a chat. |
-| `ICE_SERVERS` | JSON list of STUN/TURN servers for the video call. Default: one public STUN server, which is enough for most home networks. Example with a relay: `[{"urls":"stun:stun.l.google.com:19302"},{"urls":"turn:turn.example.com:3478","username":"u","credential":"p"}]` |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | Video call relay from Cloudflare (recommended; see below). |
+| `TURN_URLS`, `TURN_SECRET` | Or your own coturn relay with `use-auth-secret`: comma-separated `turn:`/`turns:` addresses and the shared secret. |
+| `ICE_SERVERS` | Or a fixed JSON list of STUN/TURN servers. Anyone who opens the page can read these, so prefer one of the two above. |
 | `MAX_ROOMS` | Most tables open at once (default 500). |
 | `MAX_SOCKETS` | Most connections at once (default 2500). |
 
@@ -60,6 +62,25 @@ and clears away empty tables (about a minute for an empty lobby, two hours for a
 **Quick one-evening option, nothing to sign up for**
 Run it on your computer and expose it with a tunnel, e.g. `npx localtunnel --port 3000` or
 `cloudflared tunnel --url http://localhost:3000`, then share the address the tool prints.
+
+## Video call relay
+
+Most home networks connect players' browsers directly. Phones on mobile data and strict office, school or hotel
+networks usually can't, and need a TURN relay that passes the video through. Without one those players see
+"can't connect" on the others' pictures (the game itself is unaffected).
+
+**Cloudflare (recommended).** In the Cloudflare dashboard: Realtime → TURN Server → Create. Copy the **Turn Token ID**
+and **API Token** into `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`. The server asks Cloudflare for relay
+passwords that last twelve hours and hands them only to players at a table; the API token never leaves the server.
+Long calls fetch fresh ones. Check the usage allowance and prices on Cloudflare's page; the video is capped at
+450 kbps per picture to keep relay use small.
+
+**Your own coturn.** Run coturn with `use-auth-secret` and `static-auth-secret=…`, and set `TURN_URLS` (e.g.
+`turn:turn.example.com:3478,turns:turn.example.com:5349`) and `TURN_SECRET` to the same secret.
+
+**Check it works.** `/healthz` reports `"relay"` as `cloudflare`, `coturn`, `fixed` or `none`. Open a table with
+`?relay=1` added to the address (e.g. `https://…/?room=ABCD&relay=1`) on two devices and start the video call: every
+picture is then forced through the relay, so if you see each other, the relay is working.
 
 ## How a game works
 
@@ -149,8 +170,8 @@ practise against the computer. The staged deal lives in `shared/tutorial.js`.
 - **Video call.** **Video call** in the menu turns on your camera and microphone and shows a small picture beside each
   player's name; **Mic** and **Cam** on your own picture switch them off and on. Picture and sound travel directly
   between the players' browsers (WebRTC), not through this server, and only between people at the same table who have
-  each chosen to join. It needs `https` (every host above provides it) or `localhost`. About one connection in ten cannot go
-  direct, on strict office or mobile networks: for those, give the server a TURN relay in `ICE_SERVERS` (see below).
+  each chosen to join. It needs `https` (every host above provides it) or `localhost`. Links that drop are rebuilt
+  automatically. Players on mobile data or strict networks need a relay: see **Video call relay** below.
 - **Phones.** Sideways is best. Upright, your own tiles are held closer so they stay readable.
 - **Latecomers** can sit in for a computer player mid-game.
 - **Score sheet** (in the menu) shows every hand played.

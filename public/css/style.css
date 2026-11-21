@@ -193,14 +193,17 @@ table.sheet .zh { font-size: 16px; }
 
 /* ---- video call ---- */
 #cams { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
-.cam { position: absolute; left: 0; top: 0; width: 132px; height: 99px; border-radius: 10px; overflow: hidden; background: #17110e; box-shadow: 0 0 0 1.5px rgba(200,160,74,.55), 0 8px 18px rgba(0,0,0,.55); pointer-events: auto; }
+.cam { position: absolute; left: 0; top: 0; width: 200px; height: 150px; border-radius: 10px; overflow: hidden; background: #17110e; box-shadow: 0 0 0 1.5px rgba(200,160,74,.55), 0 8px 18px rgba(0,0,0,.55); pointer-events: auto; }
 .cam video { width: 100%; height: 100%; object-fit: cover; display: block; background: #17110e; }
 .cam.me video { transform: scaleX(-1); }
-.cam.me { width: 104px; height: 78px; }
-body.incall #waits { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 146px); }
-.cam .zh { position: absolute; inset: 0; display: none; place-items: center; font-size: 34px; color: var(--ivory-dim); background: radial-gradient(circle at 50% 40%, #3a1a14, #17110e); }
+.cam.me { width: 150px; height: 113px; }
+body.incall #waits { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 184px); }
+.cam .zh { position: absolute; inset: 0; display: none; place-items: center; font-size: 46px; color: var(--ivory-dim); background: radial-gradient(circle at 50% 40%, #3a1a14, #17110e); }
 .cam.novid .zh { display: grid; } .cam.novid video { visibility: hidden; }
-.cam.wait { opacity: .6; }
+.cam.wait { opacity: .7; }
+.cam .link-state { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: none; text-align: center; font: 600 12px var(--head); letter-spacing: .08em; color: var(--ivory); text-shadow: 0 1px 3px #000; }
+.cam.wait .link-state { display: block; } .cam.wait .link-state::before { content: "connecting…"; }
+.cam.stuck .link-state::before { content: "can't connect"; }
 .cam i { position: absolute; left: 6px; bottom: 6px; display: none; padding: 1px 7px 2px; border-radius: 9px; background: rgba(180,34,28,.92); font: 600 11px/1.4 var(--head); font-style: normal; color: var(--ivory); }
 .cam.nomic i { display: block; } .cam.nomic i::before { content: "muted"; }
 .cam .ctl { position: absolute; right: 5px; bottom: 5px; display: flex; gap: 4px; }
@@ -259,7 +262,8 @@ body.tutoring #result { place-items: center end; padding-right: max(16px, 3vw); 
   .tool { padding: 6px 10px; font-size: 14px; } .call { font-size: 48px; } .call small { font-size: 15px; }
   .slip { padding: 14px 16px; } .slip h2 { font-size: 22px; } .slip h2 .zh { font-size: 25px; } .handrow img, .handrow .back { height: 36px; } .handrow .grp.fl img { height: 28px; }
 }
-@media (max-height: 520px), (max-width: 620px) { .cam, .cam.me { width: 88px; height: 66px; } .cam .zh { font-size: 24px; } .cam .ctl button { padding: 1px 5px 2px; font-size: 11px; } }
+@media (max-height: 520px), (max-width: 620px) { .cam { width: 132px; height: 99px; } .cam.me { width: 104px; height: 78px; } .cam .zh { font-size: 30px; } .cam .ctl button { padding: 1px 6px 2px; font-size: 11.5px; } }
+@media (max-height: 430px) { .cam { width: 116px; height: 87px; } .cam.me { width: 96px; height: 72px; } .cam .zh { font-size: 24px; } .cam .ctl button { padding: 1px 5px 2px; font-size: 11px; } }
 @media (max-height: 520px), (max-width: 620px) { #coach { font-size: 13.5px; padding: 9px 11px; width: min(310px, calc(100vw - 28px)); } #coach.big { font-size: 15px; padding: 14px 16px; } #coach .ct img { height: 38px; } #coach .say h3 { font-size: 21px; } }
 @media (max-height: 520px) {
   .seats { width: min(100%, 300px); margin: 40px 0 44px; } .seat .who { font-size: 16px; } .tablecode { font-size: 38px; }

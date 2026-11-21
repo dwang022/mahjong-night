@@ -19,7 +19,7 @@ let menuOpen = false, leaving = false, moreOpen = false, resultKey = null, resul
 const sound = new Sound();
 const settings = { tap: store.get('mj_tap') !== '0', index: store.get('mj_index') === '1', waits: store.get('mj_waits') === '1' };
 
-let table, tut = null;
+let table, tut = null, live = false;      // live: S came over the connection we have now, not one that has dropped
 const call = new Call((m) => send(m), () => renderCams());
 const IDLE = { no: 0, dealer: 0, roundWind: 0, dice: [1, 1, 1], brk: 0, wallOrder: Array.from({ length: 144 }, (_, i) => i + 1), phase: 'dealing', turn: 0, drawn: null, hands: [[], [], [], []], flowers: [[], [], [], []], discards: [[], [], [], []], melds: [[], [], [], []], faces: {}, options: {}, result: null, claim: null, lastDiscard: null };
 
@@ -67,7 +67,7 @@ function connect() {
   sock.onmessage = (e) => { if (sock !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } onMessage(m); };
   sock.onclose = (e) => {
     if (sock !== ws) return;
-    call.reset();
+    live = false; call.reset();
     if (e && e.code === 4000) { call.leave(); want = null; banner('This seat is open in another tab. Reload to play here.'); return; }
     if (want) banner('Reconnecting…'); setTimeout(() => { if (sock === ws) connect(); }, Math.min(5000, 500 * 2 ** retry++));
   };
@@ -79,7 +79,7 @@ function join(room, create) { want = { room, create }; homeError = ''; if (ws &&
 
 function onMessage(m) {
   if (m.t === 'joined' && m.tutorial) { want = { tutorial: true }; return; }
-  if (m.t === 'joined' && m.ice) call.ice = m.ice;
+  if (m.t === 'ice') { call.setIce(m.ice); return; }
   if (m.t === 'rtc') { call.signal(m.from, m.d); return; }
   if (m.t === 'joined') { setTimeout(() => call.announce(), 0); token = m.token; store.set('mj_token', token); want = { room: m.room, create: false }; urlRoom = m.room; if (!LOCAL) try { history.replaceState(null, '', '/?room=' + m.room); } catch {} return; }
   if (m.t === 'error') {
@@ -90,7 +90,7 @@ function onMessage(m) {
   }
   if (m.t === 'hold') { if (S && S.room.phase === 'playing' && table) table.remoteHold(m.seat, m.h); return; }
   if (m.t !== 'state') return;
-  S = m; busy = false; skew = m.now - Date.now();
+  S = m; busy = false; skew = m.now - Date.now(); live = true;
   if (wantDraw && m.hand) { const h = m.hand; if (m.room.phase !== 'playing' || !h.lastDiscard || wantDraw !== h.no + ':' + h.lastDiscard.uid) wantDraw = ''; else if (h.options.draw) { wantDraw = ''; act({ type: 'draw' }); } }
   render();
 }
@@ -411,7 +411,8 @@ function renderCams() {
   const seated = S && S.you.seat >= 0, seats = seated ? S.room.seats : [];
   const mine = seated ? S.you.id : null;
   if (call.on && S && !seated) { call.leave(); sound.duck(false); }      // no longer at the table: no longer in its call
-  if (seated) call.sync(mine, seats.filter((p) => p && p.call && p.id && p.id !== mine).map((p) => p.id));
+  // only once the table knows we are in the call: notes sent before that are not passed on, and would be lost
+  if (live && seated && seats[S.you.seat] && seats[S.you.seat].call) call.sync(mine, seats.filter((p) => p && p.call && p.id && p.id !== mine).map((p) => p.id));
   const want = new Map();           // id -> seat index, for everyone in the call (ourselves included)
   if (seated && call.on) seats.forEach((p, i) => { if (p && p.id && (p.id === mine || p.call)) want.set(p.id, i); });
   for (const el of [...box.children]) if (!want.has(el.dataset.id)) el.remove();
@@ -422,14 +423,14 @@ function renderCams() {
     let el = [...box.children].find((x) => x.dataset.id === id);
     if (!el) {
       el = document.createElement('div'); el.className = 'cam' + (me ? ' me' : ''); el.dataset.id = id;
-      el.innerHTML = `<video autoplay playsinline ${me ? 'muted' : ''}></video><span class="zh"></span><i></i>${me ? '<div class="ctl"><button data-do="mic" title="Microphone">Mic</button><button data-do="cam" title="Camera">Cam</button></div>' : ''}`;
+      el.innerHTML = `<video autoplay playsinline ${me ? 'muted' : ''}></video><span class="zh"></span><i></i><b class="link-state"></b>${me ? '<div class="ctl"><button data-do="mic" title="Microphone">Mic</button><button data-do="cam" title="Camera">Cam</button></div>' : ''}`;
       box.appendChild(el);
     }
     const v = el.firstChild, stream = me ? call.local : call.streamOf(id);
     if (v.srcObject !== stream) { v.srcObject = stream || null; if (me) v.muted = true; }
     if (stream && v.paused) v.play().catch(() => {});
     el.dataset.rel = (s - S.you.seat + 4) % 4;
-    el.classList.toggle('novid', !state.cam); el.classList.toggle('nomic', !state.mic); el.classList.toggle('wait', !me && !call.linked(id));
+    el.classList.toggle('novid', !state.cam); el.classList.toggle('nomic', !state.mic); el.classList.toggle('wait', !me && !call.linked(id)); el.classList.toggle('stuck', !me && !call.linked(id) && call.stuck(id));
     el.children[1].textContent = [...(p.name || '?')][0];
     if (me) { el.querySelector('[data-do=mic]').classList.toggle('off', !call.mic); el.querySelector('[data-do=cam]').classList.toggle('off', !call.cam); }
   }

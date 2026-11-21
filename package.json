@@ -6,7 +6,7 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node test/rules.test.js && node test/engine.test.js && node test/nopay.test.js && node test/tutorial.test.js && node test/taiwan.test.js 300 && node test/room.test.js && node test/sim.test.js 300 && node test/fuzz.test.js 600 && node test/fuzz-tw.test.js 600 mix 0.9 && node test/net.test.js && node test/seats.test.js"
+    "test": "node test/rules.test.js && node test/engine.test.js && node test/nopay.test.js && node test/tutorial.test.js && node test/taiwan.test.js 300 && node test/room.test.js && node test/ice.test.js && node test/sim.test.js 300 && node test/fuzz.test.js 600 && node test/fuzz-tw.test.js 600 mix 0.9 && node test/net.test.js && node test/seats.test.js"
   },
   "engines": {
     "node": ">=18"

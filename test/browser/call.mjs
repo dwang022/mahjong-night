@@ -40,7 +40,8 @@ try {
   // a dropped connection to the game server does not end the call, and the picture survives the reconnect
   await C.evaluate(() => __mj.sock.close());
   let c2 = [], secs = 0;                               // the links are made afresh after a reconnect: give them a moment
-  for (; secs < 20; secs++) { await sleep(1000); c2 = (await cams(C)).filter((x) => !x.me); if (c2.length === 2 && c2.every((x) => x.w > 0)) break; }
+  for (; secs < 20; secs++) { await sleep(1000); c2 = (await cams(C)).filter((x) => !x.me); if (c2.length === 2 && c2.every((x) => x.w > 0)) break;
+    if (process.env.DBG && secs === 4) for (const [n, p] of [['A', A], ['B', B], ['C', C]]) console.log(n, await p.evaluate(() => JSON.stringify({ me: __mj.S.you.id, on: __mj.call.on, srvCall: __mj.S.room.seats.map((x) => x && x.id && (x.id + ':' + !!x.call)), peers: [...__mj.call.peers].map(([id, q]) => [id, q.offerer ? 'off' : 'ans', q.sid, q.pc.connectionState, q.pc.signalingState, q.pc.iceGatheringState]) }))); }
   console.log(`  (pictures back ${secs + 1} s after the reconnect)`);
   ok(c2.length === 2 && c2.every((x) => x.w > 0), 'Cy reconnects to the table and is still in the call');
   await join(C); await sleep(900);                    // the same menu item leaves
