@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Hong Kong and Taiwanese mahjong with friends, at one table. Real tiles, a real wall, video call built in.">
+<title>Mahjong Night 麻雀夜</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mahjong Night">
+<meta property="og:title" content="Mahjong Night 麻雀夜">
+<meta property="og:description" content="Hong Kong and Taiwanese mahjong, with friends.">
+<meta property="og:image" content="%ORIGIN%/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/mj-serif.woff2?v=3" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Mahjong table"></canvas>
+<div id="vignette"></div>
+<div id="hud" hidden>
+  <div id="info"></div>
+  <div id="tools"></div>
+  <div id="plates"></div>
+  <div id="calls"></div>
+  <div id="prompt"></div>
+  <div id="actions"></div>
+  <div id="waits" hidden></div>
+</div>
+<div id="cams"></div>
+<div id="panel" hidden></div>
+<div id="result" hidden></div>
+<div id="coach" hidden></div>
+<div id="modal" hidden></div>
+<div id="banner" hidden></div>
+<div id="toast" hidden></div>
+<div id="peek" hidden></div>
+<div id="boot">Setting the table…</div>
+<noscript><div id="boot">Mahjong Night needs JavaScript.</div></noscript>
+<script>setTimeout(function () { var b = document.getElementById("boot"); if (b && !/done/.test(b.className)) b.innerHTML = "The table could not be set up in this browser.<br>Try a current version of Chrome, Edge, Firefox or Safari."; }, 12000);</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
